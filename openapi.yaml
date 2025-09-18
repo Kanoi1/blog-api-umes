@@ -1,0 +1,478 @@
+openapi: 3.0.0
+info:
+  title: Blog API - Universidad Mesoamericana
+  version: 1.0.0
+  description: API para sistema de blog con usuarios y mensajes
+  contact:
+    name: Ingeniería en Informática
+    email: ingenieria.informatica@mesoamericana.edu.gt
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Servidor de desarrollo
+  - url: https://api.tudominio.com
+    description: Servidor de producción
+
+tags:
+  - name: Autenticación
+    description: Endpoints para registro y autenticación de usuarios
+  - name: Usuarios
+    description: Operaciones relacionadas con usuarios
+  - name: Mensajes
+    description: Operaciones relacionadas con mensajes del blog
+  - name: Seguimientos
+    description: Operaciones de seguimiento entre usuarios
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        id:
+          type: integer
+          description: ID único del usuario
+          example: 1
+        email:
+          type: string
+          format: email
+          description: Email del usuario
+          example: usuario@ejemplo.com
+        password:
+          type: string
+          format: password
+          description: Contraseña del usuario
+          example: contraseñaSegura123
+        created_at:
+          type: string
+          format: date-time
+          description: Fecha de creación del usuario
+          example: 2023-10-15T20:20:30Z
+    Message:
+      type: object
+      required:
+        - content
+      properties:
+        id:
+          type: integer
+          description: ID único del mensaje
+          example: 1
+        user_id:
+          type: integer
+          description: ID del usuario que creó el mensaje
+          example: 1
+        content:
+          type: string
+          description: Contenido del mensaje
+          example: Este es mi primer mensaje en el blog
+        created_at:
+          type: string
+          format: date-time
+          description: Fecha de creación del mensaje
+          example: 2023-10-15T20:25:30Z
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Mensaje de error
+          example: Credenciales inválidas
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Usuario creado exitosamente
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user:
+          $ref: '#/components/schemas/User'
+  responses:
+    UnauthorizedError:
+      description: Token de acceso no proporcionado o inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFoundError:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Error de validación en los datos de entrada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+paths:
+  /:
+    get:
+      summary: Verificar estado del servidor
+      description: Endpoint principal para verificar que el servidor está funcionando
+      tags:
+        - General
+      responses:
+        '200':
+          description: Servidor funcionando correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: API de Blog funcionando correctamente
+
+  /api/auth/register:
+    post:
+      summary: Registrar un nuevo usuario
+      description: Crea una nueva cuenta de usuario en el sistema
+      tags:
+        - Autenticación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: usuario@ejemplo.com
+                password:
+                  type: string
+                  format: password
+                  example: contraseñaSegura123
+      responses:
+        '201':
+          description: Usuario creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Error en la solicitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/login:
+    post:
+      summary: Iniciar sesión
+      description: Autentica un usuario y devuelve un token JWT
+      tags:
+        - Autenticación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: usuario@ejemplo.com
+                password:
+                  type: string
+                  format: password
+                  example: contraseñaSegura123
+      responses:
+        '200':
+          description: Inicio de sesión exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/blog/messages:
+    post:
+      summary: Crear un nuevo mensaje
+      description: Crea un nuevo mensaje en el blog (requiere autenticación)
+      tags:
+        - Mensajes
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  example: Este es mi primer mensaje en el blog
+      responses:
+        '201':
+          description: Mensaje creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Error en la solicitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/blog/messages/latest:
+    get:
+      summary: Obtener los últimos 10 mensajes
+      description: Devuelve los 10 mensajes más recientes del blog
+      tags:
+        - Mensajes
+      responses:
+        '200':
+          description: Lista de los últimos 10 mensajes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+
+  /api/blog/messages/user/{userId}:
+    get:
+      summary: Obtener mensajes de un usuario específico
+      description: Devuelve todos los mensajes de un usuario específico
+      tags:
+        - Mensajes
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID del usuario
+      responses:
+        '200':
+          description: Lista de mensajes del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/blog/messages/feed:
+    get:
+      summary: Obtener mensajes de usuarios seguidos
+      description: Devuelve los mensajes de los usuarios que sigue el usuario autenticado
+      tags:
+        - Mensajes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de mensajes de usuarios seguidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/blog/messages/search:
+    get:
+      summary: Buscar mensajes por contenido
+      description: Busca mensajes que contengan el texto especificado
+      tags:
+        - Mensajes
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          description: Texto a buscar en los mensajes
+      responses:
+        '200':
+          description: Lista de mensajes que coinciden con la búsqueda
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '400':
+          description: Parámetro de búsqueda requerido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/blog/users/{id}:
+    get:
+      summary: Obtener información de un usuario
+      description: Devuelve la información del perfil de un usuario
+      tags:
+        - Usuarios
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del usuario
+      responses:
+        '200':
+          description: Información del usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    
+    delete:
+      summary: Eliminar un usuario y todos sus datos
+      description: Elimina un usuario y todos sus mensajes y relaciones de seguimiento
+      tags:
+        - Usuarios
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del usuario a eliminar
+      responses:
+        '200':
+          description: Usuario eliminado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Usuario eliminado exitosamente
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/blog/follows/{id}:
+    post:
+      summary: Seguir a un usuario
+      description: Permite a un usuario seguir a otro usuario
+      tags:
+        - Seguimientos
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del usuario a seguir
+      responses:
+        '201':
+          description: Usuario seguido exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Usuario seguido exitosamente
+        '400':
+          description: Error en la solicitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    
+    delete:
+      summary: Dejar de seguir a un usuario
+      description: Permite a un usuario dejar de seguir a otro usuario
+      tags:
+        - Seguimientos
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del usuario a dejar de seguir
+      responses:
+        '200':
+          description: Dejaste de seguir al usuario exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Dejaste de seguir al usuario exitosamente
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/blog/follows:
+    get:
+      summary: Obtener lista de usuarios seguidos
+      description: Devuelve la lista de usuarios que sigue el usuario autenticado
+      tags:
+        - Seguimientos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuarios seguidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'

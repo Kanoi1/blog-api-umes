@@ -1,0 +1,38 @@
+{
+  "name": "rest-api",
+  "version": "1.0.0",
+  "description": "API para sistema de blog y estudiantes - Universidad Mesoamericana",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "docs": "node -e \"console.log('Documentación disponible en http://localhost:3000/api-docs')\"",
+    "build-docs": "node -e \"console.log('Documentación construida desde openapi.yaml')\""
+  },
+  "keywords": [
+    "api",
+    "blog",
+    "rest",
+    "express",
+    "postgresql",
+    "jwt",
+    "openapi",
+    "swagger"
+  ],
+  "author": "Andres Maldonado",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
